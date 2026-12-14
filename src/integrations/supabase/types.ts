@@ -31,6 +31,7 @@ export type Database = {
           role: string
           room_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           client_id?: string | null
@@ -84,6 +85,7 @@ export type Database = {
           role: string
           room_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           category?: string | null
@@ -121,6 +123,7 @@ export type Database = {
           option_text: string
           poll_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -151,6 +154,7 @@ export type Database = {
           poll_option_id: string
           voter_client_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -190,6 +194,7 @@ export type Database = {
           question: string
           room_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -224,6 +229,7 @@ export type Database = {
           room_name: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           host_nickname: string
