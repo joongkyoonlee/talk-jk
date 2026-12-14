@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Trash2, Lock, RefreshCw } from "lucide-react";
+import { ArrowLeft, Trash2, Lock, RefreshCw, Copy } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { roomLink } from "@/lib/roomEntry";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -111,6 +113,15 @@ const AdminPage = () => {
     setRooms((prev) => prev.filter((r) => r.id !== roomId));
   };
 
+  const handleCopyLink = async (passcode: string) => {
+    try {
+      await navigator.clipboard.writeText(roomLink(passcode));
+      toast({ title: "전용 링크가 복사되었습니다." });
+    } catch {
+      toast({ title: "링크 복사 실패", description: "브라우저의 클립보드 권한을 확인해 주세요." });
+    }
+  };
+
   if (!authed) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-4">
@@ -206,6 +217,14 @@ const AdminPage = () => {
                     })}
                   </TableCell>
                   <TableCell className="text-right">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mr-2 rounded-full text-xs"
+                      onClick={() => void handleCopyLink(r.passcode)}
+                    >
+                      <Copy className="h-3.5 w-3.5" /> 전용 링크 복사
+                    </Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <button className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs border border-destructive text-destructive hover:bg-destructive/10 transition">

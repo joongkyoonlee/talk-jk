@@ -1,24 +1,52 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { loadSession, newAnonymousName, newClientId, saveSession } from "@/lib/session";
+import { loadSession, newClientId, saveSession } from "@/lib/session";
 import TopSocialBar from "@/components/TopSocialBar";
 import jtalkLogo from "@/assets/jtalk-logo.png";
 import SiteNavLinks from "@/components/SiteNavLinks";
+import { enterRoom, withoutRoomCode } from "@/lib/roomEntry";
 
 const Index = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const entryStarted = useRef(false);
   const [creating, setCreating] = useState(false);
   const [joining, setJoining] = useState(false);
 
   useEffect(() => {
+    if (entryStarted.current) return;
+    entryStarted.current = true;
+    const params = new URLSearchParams(location.search);
+    if (params.has("code")) {
+      const passcode = params.get("code") || "";
+      const cleanSearch = withoutRoomCode(location.search);
+      setJoining(true);
+      void (async () => {
+        try {
+          const entered = await enterRoom(passcode);
+          if (entered) {
+            toast({ title: "방에 입장했습니다." });
+            navigate(`/room${cleanSearch}${location.hash}`, { replace: true });
+            return;
+          }
+        } catch {
+          // Match the existing passcode-entry failure feedback.
+        } finally {
+          setJoining(false);
+        }
+        navigate(`${location.pathname}${cleanSearch}${location.hash}`, { replace: true });
+        toast({ title: "해당 패스코드의 방을 찾을 수 없습니다." });
+      })();
+      return;
+    }
     const s = loadSession();
     if (s) navigate(`/room`, { replace: true });
-  }, [navigate]);
+  }, [location, navigate]);
 
   async function handleCreate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -55,22 +83,19 @@ const Index = () => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const pass = String(fd.get("passcode") || "").trim();
-    let nickname = String(fd.get("nickname") || "").trim();
+    const nickname = String(fd.get("nickname") || "").trim();
     const role = (String(fd.get("role") || "student") as "instructor" | "student");
     if (!/^\d{4}$/.test(pass)) return toast({ title: "패스코드는 숫자 4자리여야 합니다." });
-    if (!nickname) nickname = newAnonymousName();
     setJoining(true);
-    const { data, error } = await supabase.rpc("join_room", { p_passcode: pass });
-    setJoining(false);
-    const room = Array.isArray(data) ? data[0] : data;
-    if (error || !room) return toast({ title: "해당 패스코드의 방을 찾을 수 없습니다." });
-    saveSession({
-      roomId: room.id,
-      passcode: pass,
-      nickname,
-      role,
-      clientId: newClientId(),
-    });
+    let entered = false;
+    try {
+      entered = await enterRoom(pass, nickname, role);
+    } catch {
+      // Match the existing passcode-entry failure feedback.
+    } finally {
+      setJoining(false);
+    }
+    if (!entered) return toast({ title: "해당 패스코드의 방을 찾을 수 없습니다." });
     toast({ title: "방에 입장했습니다." });
     navigate("/room");
   }
