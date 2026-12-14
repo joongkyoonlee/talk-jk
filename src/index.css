@@ -124,6 +124,37 @@
   .pill-outline {
     @apply pill border border-foreground/20 bg-transparent text-foreground hover:bg-foreground hover:text-primary-foreground;
   }
+  .pill-gold {
+    @apply pill bg-accent text-accent-foreground hover:bg-gold-soft;
+    box-shadow: 0 10px 30px -10px hsl(var(--gold) / 0.6);
+  }
+  .bg-hero-stage {
+    background:
+      radial-gradient(60% 70% at 78% 40%, hsl(var(--gold) / 0.22), transparent 70%),
+      radial-gradient(40% 50% at 10% 100%, hsl(var(--gold) / 0.10), transparent 70%);
+  }
+  .text-gradient-gold {
+    background: linear-gradient(100deg, hsl(var(--gold-soft)), hsl(var(--gold)) 60%, hsl(var(--gold-soft)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .lift-card {
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s;
+  }
+  .lift-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 24px 60px -24px hsl(var(--espresso) / 0.28);
+  }
+  .gold-edge {
+    border-top: 2px solid hsl(var(--gold));
+  }
+  .marquee {
+    animation: marquee 38s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marquee { animation: none; }
+  }
   .surface-card {
     @apply rounded-[20px] bg-card border border-border/60;
     box-shadow: var(--shadow-soft);
@@ -131,4 +162,9 @@
   .eyebrow {
     @apply text-[11px] uppercase tracking-[0.28em] text-muted-foreground font-medium;
   }
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }

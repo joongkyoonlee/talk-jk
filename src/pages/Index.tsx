@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import Reveal from "@/components/landing/Reveal";
+
+const HeroScene = lazy(() => import("@/components/landing/HeroScene"));
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -7,7 +11,6 @@ import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { loadSession, newClientId, saveSession } from "@/lib/session";
 import TopSocialBar from "@/components/TopSocialBar";
-import jtalkLogo from "@/assets/jtalk-logo.png";
 import SiteNavLinks from "@/components/SiteNavLinks";
 import { enterRoom, withoutRoomCode } from "@/lib/roomEntry";
 
@@ -107,56 +110,94 @@ const Index = () => {
     <div className="min-h-screen bg-gradient-hero">
       <TopSocialBar />
 
-      {/* Top executive ribbon */}
-      <div className="border-b border-border/60 bg-background/60 backdrop-blur">
-        <div className="container flex h-9 items-center justify-between text-[11px] uppercase tracking-[0.28em] text-muted-foreground">
-          <span>J · talk · Lounge</span>
-          <span className="hidden sm:inline">Conversations, in real time</span>
-        </div>
-      </div>
+      {/* Hero — dark stage with live 3D scene */}
+      <section className="relative overflow-hidden bg-primary text-primary-foreground">
+        <div className="absolute inset-0 bg-hero-stage" aria-hidden />
+        <header className="relative z-10 border-b border-primary-foreground/10">
+          <div className="container flex h-16 items-center justify-between">
+            <a href="/" className="flex items-center gap-3">
+              <span className="font-display text-2xl italic tracking-wide">J talk</span>
+              <span className="hidden sm:inline text-[10px] uppercase tracking-[0.32em] text-primary-foreground/50">Learning Lounge</span>
+            </a>
+            <nav className="hidden md:flex items-center gap-8 text-sm text-primary-foreground/70">
+              <a href="#join" className="hover:text-accent transition">입장하기</a>
+              <a href="#create" className="hover:text-accent transition">방 만들기</a>
+              <a href="#features" className="hover:text-accent transition">기능</a>
+            </nav>
+            <a href="#create" className="pill-gold hidden sm:inline-flex">방 만들기 <Sparkles className="ml-1" /></a>
+          </div>
+        </header>
 
-      {/* Nav */}
-      <header className="border-b border-border/60">
-        <div className="container flex h-16 items-center justify-between">
-          <a href="/" className="flex items-center gap-2">
-            <img
-              src={jtalkLogo}
-              alt="J talk"
-              width={120}
-              height={40}
-              className="h-9 w-auto object-contain"
-            />
-          </a>
-          <nav className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
-            <a href="#create" className="hover:text-foreground transition">방 만들기</a>
-            <a href="#join" className="hover:text-foreground transition">입장하기</a>
-            <a href="#features" className="hover:text-foreground transition">기능</a>
-          </nav>
-          <a href="#create" className="pill-dark hidden sm:inline-flex">방 만들기 <Sparkles className="ml-1" /></a>
+        <div className="container relative z-10 grid items-center gap-6 py-16 md:grid-cols-[1.05fr_1fr] md:py-24 lg:py-28">
+          <div>
+            <motion.p
+              className="eyebrow !text-accent"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7 }}
+            >
+              Realtime Classroom Platform
+            </motion.p>
+            <h1 className="mt-6 font-display text-5xl leading-[1.02] md:text-6xl lg:text-7xl">
+              {["Where every", "voice finds", "its room."].map((line, k) => (
+                <span key={line} className="block overflow-hidden">
+                  <motion.span
+                    className={k === 2 ? "block italic text-gradient-gold" : "block"}
+                    initial={{ y: "110%" }}
+                    animate={{ y: 0 }}
+                    transition={{ duration: 0.9, delay: 0.15 + k * 0.12, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    {line}
+                  </motion.span>
+                </span>
+              ))}
+            </h1>
+            <motion.p
+              className="mt-8 max-w-md text-base leading-relaxed text-primary-foreground/65"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.7, duration: 0.8 }}
+            >
+              Live messages, questions and anonymous polls — one passcode, the whole class in sync.
+            </motion.p>
+            <motion.div
+              className="mt-10 flex flex-wrap items-center gap-4"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.85, duration: 0.7 }}
+            >
+              <a href="#join" className="pill-gold">입장하기 <ArrowRight className="ml-1" /></a>
+              <span className="text-xs uppercase tracking-[0.28em] text-primary-foreground/45">4-digit passcode entry</span>
+            </motion.div>
+          </div>
+          <div className="relative h-[320px] md:h-[480px]" aria-hidden>
+            <Suspense fallback={<div className="absolute inset-0 m-auto h-40 w-40 rounded-full bg-accent/30 blur-3xl" />}>
+              <HeroScene />
+            </Suspense>
+          </div>
         </div>
-      </header>
 
-      {/* Hero */}
-      <section className="container pt-16 pb-16 md:pt-24 md:pb-24 text-center">
-        <p className="eyebrow mb-8">REALTIME · LOUNGE · SINCE 2026</p>
-        <img
-          src={jtalkLogo}
-          alt="J talk"
-          width={1280}
-          height={640}
-          className="mx-auto h-40 md:h-56 lg:h-64 w-auto object-contain"
-        />
-        <p className="mt-6 font-display italic text-2xl md:text-3xl text-foreground/80">
-          Where every voice finds its room.
-        </p>
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-          <a href="#join" className="pill-dark">입장하기 <ArrowRight className="ml-1" /></a>
+        <div className="relative z-10 border-t border-primary-foreground/10 overflow-hidden py-4">
+          <div className="marquee flex w-max gap-12 text-[11px] uppercase tracking-[0.34em] text-primary-foreground/40">
+            {Array.from({ length: 2 }).flatMap((_, r) =>
+              ["Live Messages", "Anonymous Polls", "Opinion Cards", "File Sharing", "Instant Export", "Pinned Notices"].map((t) => (
+                <span key={`${r}-${t}`} className="flex items-center gap-12">{t}<span className="text-accent">✦</span></span>
+              )),
+            )}
+          </div>
         </div>
+      </section>
+
+      <section className="container pt-20 pb-10 text-center">
+        <Reveal>
+          <p className="eyebrow">Get started</p>
+          <h2 className="mt-4 font-display text-4xl md:text-5xl">Open a room, <span className="italic text-accent">invite the class.</span></h2>
+        </Reveal>
       </section>
 
       {/* Forms */}
       <section className="container pb-24 grid gap-6 md:grid-cols-2 max-w-5xl">
-        <form id="create" onSubmit={handleCreate} className="surface-card p-8 md:p-10 animate-fade-up">
+        <form id="create" onSubmit={handleCreate} className="surface-card lift-card p-8 md:p-10 animate-fade-up">
           <p className="eyebrow">01 · For Instructor</p>
           <h2 className="font-serif text-2xl md:text-3xl mt-3 mb-6">새 대화방 만들기</h2>
           <div className="space-y-4">
@@ -182,7 +223,7 @@ const Index = () => {
           </div>
         </form>
 
-        <form id="join" onSubmit={handleJoin} className="surface-card p-8 md:p-10 animate-fade-up">
+        <form id="join" onSubmit={handleJoin} className="surface-card lift-card gold-edge p-8 md:p-10 animate-fade-up">
           <p className="eyebrow">02 · For Everyone</p>
           <h2 className="font-serif text-2xl md:text-3xl mt-3 mb-6">패스코드로 입장</h2>
           <div className="space-y-4">
@@ -231,12 +272,13 @@ const Index = () => {
             { e: "MESSAGES", t: "실시간 메시지 & 공지", d: "강사가 올린 공지·메시지·이미지가 즉시 모든 화면에 도달합니다." },
             { e: "OPINIONS", t: "수강생 의견 카드", d: "질문·건의·느낀점 카테고리로 정리된 의견이 카드로 흐릅니다." },
             { e: "POLL", t: "익명 투표 & 집계", d: "1인 1표 익명 투표, 막대그래프로 참여 인원과 비율을 즉시 표시." },
-          ].map((f) => (
-            <div key={f.t} className="surface-card p-8">
-              <p className="eyebrow">{f.e}</p>
+          ].map((f, k) => (
+            <Reveal key={f.t} delay={k * 0.12} className="surface-card lift-card p-8">
+              <p className="font-display text-5xl italic text-accent/70">0{k + 1}</p>
+              <p className="eyebrow mt-4">{f.e}</p>
               <h3 className="font-serif text-xl mt-3">{f.t}</h3>
               <p className="text-sm text-muted-foreground mt-3 leading-relaxed">{f.d}</p>
-            </div>
+            </Reveal>
           ))}
         </div>
       </section>
