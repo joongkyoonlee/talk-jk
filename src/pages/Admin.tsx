@@ -38,13 +38,25 @@ type RoomRow = {
 };
 
 async function callAdmin<T>(password: string, body: Record<string, unknown>) {
-  const { data, error } = await supabase.functions.invoke<T & { error?: string }>("admin-rooms", {
-    body: { password, ...body },
-  });
-  if (error || data?.error) {
-    return { data: null, error: data?.error || "요청에 실패했습니다." };
+  try {
+    const { data, error } = await supabase.functions.invoke<T & { error?: string }>("admin-rooms", {
+      body: { password, ...body },
+    });
+    const response = error?.context instanceof Response ? error.context : null;
+    const unauthorized = response?.status === 401 || data?.error === "Unauthorized";
+    if (error || data?.error) {
+      return {
+        data: null,
+        unauthorized,
+        error: unauthorized
+          ? "관리자 비밀번호가 올바르지 않습니다. 다시 입력해 주세요."
+          : "관리자 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+      };
+    }
+    return { data: data as T, error: null, unauthorized: false };
+  } catch {
+    return { data: null, error: "연결할 수 없습니다. 인터넷 연결을 확인해 주세요.", unauthorized: false };
   }
-  return { data: data as T, error: null };
 }
 
 const AdminPage = () => {
@@ -53,12 +65,24 @@ const AdminPage = () => {
   const [pw, setPw] = useState("");
   const [rooms, setRooms] = useState<RoomRow[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loginError, setLoginError] = useState("");
+
+  const clearAuthentication = () => {
+    sessionStorage.removeItem(STORAGE_KEY);
+    setPassword("");
+    setAuthed(false);
+    setRooms([]);
+  };
 
   const loadRooms = async (pass = password) => {
     setLoading(true);
-    const { data, error } = await callAdmin<{ rooms: RoomRow[] }>(pass, { action: "list" });
+    const { data, error, unauthorized } = await callAdmin<{ rooms: RoomRow[] }>(pass, { action: "list" });
     setLoading(false);
     if (error || !data) {
+      if (unauthorized) {
+        clearAuthentication();
+        setLoginError(error || "관리자 비밀번호를 다시 입력해 주세요.");
+      }
       toast({ title: "불러오기 실패", description: error || undefined });
       return false;
     }
@@ -71,10 +95,6 @@ const AdminPage = () => {
     (async () => {
       const ok = await loadRooms(password);
       if (ok) setAuthed(true);
-      else {
-        sessionStorage.removeItem(STORAGE_KEY);
-        setPassword("");
-      }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -82,11 +102,12 @@ const AdminPage = () => {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     const candidate = pw;
+    setLoginError("");
     setLoading(true);
     const { data, error } = await callAdmin<{ rooms: RoomRow[] }>(candidate, { action: "list" });
     setLoading(false);
     if (error || !data) {
-      toast({ title: "비밀번호가 올바르지 않습니다." });
+      setLoginError(error || "관리자 요청에 실패했습니다.");
       return;
     }
     sessionStorage.setItem(STORAGE_KEY, candidate);
@@ -97,15 +118,17 @@ const AdminPage = () => {
   };
 
   const handleLogout = () => {
-    sessionStorage.removeItem(STORAGE_KEY);
-    setPassword("");
-    setAuthed(false);
-    setRooms([]);
+    clearAuthentication();
+    setLoginError("");
   };
 
   const handleDelete = async (roomId: string) => {
-    const { error } = await callAdmin<{ ok: boolean }>(password, { action: "delete", roomId });
+    const { error, unauthorized } = await callAdmin<{ ok: boolean }>(password, { action: "delete", roomId });
     if (error) {
+      if (unauthorized) {
+        clearAuthentication();
+        setLoginError(error);
+      }
       toast({ title: "삭제 실패", description: error });
       return;
     }
@@ -136,14 +159,18 @@ const AdminPage = () => {
             value={pw}
             onChange={(e) => setPw(e.target.value)}
             placeholder="관리자 비밀번호"
+            aria-label="관리자 비밀번호"
+            aria-invalid={!!loginError}
+            aria-describedby={loginError ? "admin-login-error" : undefined}
             autoFocus
           />
+          {loginError && <p id="admin-login-error" role="alert" className="text-sm text-destructive">{loginError}</p>}
           <div className="flex gap-2">
             <Link to="/" className="pill-outline flex-1 justify-center !py-2 text-sm">
               <ArrowLeft className="h-4 w-4" /> 홈으로
             </Link>
-            <button type="submit" className="pill-primary flex-1 justify-center !py-2 text-sm">
-              입장
+            <button type="submit" disabled={loading} className="pill-primary flex-1 justify-center !py-2 text-sm disabled:opacity-60">
+              {loading ? "확인 중..." : "입장"}
             </button>
           </div>
         </form>
