@@ -51,6 +51,13 @@ describe("room code links", () => {
     expect(screen.getByTestId("address").textContent).toBe("/");
   });
 
+  it("keeps the link's passcode in the join form when automatic entry fails", async () => {
+    rpc.mockResolvedValue({ data: [], error: null });
+    openLink("?code=9999");
+    await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: "해당 패스코드의 방을 찾을 수 없습니다." }));
+    expect(screen.getByLabelText("4자리 패스코드")).toHaveValue("9999");
+  });
+
   it("rejects invalid code rather than restoring a previously saved room", async () => {
     saveSession({ roomId: "old-room", passcode: "1289", role: "instructor", clientId: "old-client" });
     openLink("?code=abc");

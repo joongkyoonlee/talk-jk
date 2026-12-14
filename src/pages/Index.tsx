@@ -15,6 +15,9 @@ const Index = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const entryStarted = useRef(false);
+  // Keep the link's passcode in the join form so the room is one click away
+  // even when automatic entry cannot run (blocked request, stale cached page).
+  const [prefillCode] = useState(() => new URLSearchParams(location.search).get("code") ?? "");
   const [creating, setCreating] = useState(false);
   const [joining, setJoining] = useState(false);
 
@@ -191,6 +194,7 @@ const Index = () => {
                 inputMode="numeric"
                 maxLength={4}
                 placeholder="0000"
+                defaultValue={prefillCode}
                 className="tracking-[0.4em] text-center text-lg"
                 required
               />
