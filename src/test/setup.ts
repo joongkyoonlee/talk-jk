@@ -13,3 +13,9 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: () => {},
   }),
 });
+
+// jsdom lacks IntersectionObserver, which scroll-reveal animations use.
+if (!("IntersectionObserver" in globalThis)) {
+  class IO { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } }
+  (globalThis as unknown as { IntersectionObserver: unknown }).IntersectionObserver = IO;
+}
